@@ -19,7 +19,7 @@
 
 - 새 PC(Windows 11, Python 3.12.5)에서 clone 후 설치·실행 재확인 (2026-12-07, Claude Code)
   - 테스트 11건 통과, 변환 24건·오류 0·경고 3건(위와 동일), 평가 결과 아래 표와 동일, `/api/health` 응답 확인
-  - **문제**: 한국어 Windows(cp949)에서 `pip install -r requirements.txt`가 한글 주석 때문에 `UnicodeDecodeError`로 실패. `PYTHONUTF8=1`(또는 `python -X utf8 -m pip ...`)로 설치하면 됨. README·requirements 수정 필요
+  - **문제**: 한국어 Windows(cp949)에서 `pip install -r requirements.txt`가 한글 주석 때문에 `UnicodeDecodeError`로 실패. `PYTHONUTF8=1`(또는 `python -X utf8 -m pip ...`)로 우회 → requirements.txt 주석을 영문(ASCII)으로 바꿔 해결. cp949 환경의 새 가상환경에서 그대로 설치되는 것 확인
 
 ## mock 평가 결과 (참고용)
 
