@@ -1,0 +1,18 @@
+[
+  {"id": "Q01", "type": "직원 표현", "question": "가상 PC 설치했는데 계속 미설치라고 나와요", "expected": ["IT-006"], "expect_decision": "answer"},
+  {"id": "Q02", "type": "제품명", "question": "VMware Horizon Client 깔았는데 접속 페이지에선 설치 안 됐다고 떠요", "expected": ["IT-006"], "expect_decision": "answer"},
+  {"id": "Q03", "type": "조건 명시", "question": "재설치도 해봤는데 TGService가 남아 있어서 그런 것 같아요", "expected": ["IT-006"], "expect_decision": "answer"},
+  {"id": "Q04", "type": "오류 문구", "question": "SSL 오류입니다 라고 뜨면서 VDI가 접속이 안 돼요", "expected": ["IT-015"], "expect_decision": "answer", "note": "IT-003이 1위면 안 됨"},
+  {"id": "Q05", "type": "대조", "question": "Horizon Client에서 인증서 경고가 떠서 접속이 멈춰요", "expected": ["IT-003"], "expect_decision": "answer"},
+  {"id": "Q06", "type": "조건 생략", "question": "VDI 접속이 안 돼요", "expected": ["IT-003", "IT-006", "IT-013", "IT-015"], "expect_decision": "clarify", "note": "단일 정답 없음. 구분 질문이 나와야 함"},
+  {"id": "Q07", "type": "직원 표현", "question": "기안문이 PDF로 저장이 안 돼요", "expected": ["IT-010"], "expect_decision": "answer"},
+  {"id": "Q08", "type": "증상 구분", "question": "PC에 설치된 아래한글을 찾을 수 없다고 떠요", "expected": ["IT-022"], "expect_decision": "answer", "note": "IT-010과 조치가 같아 순위가 바뀌면 부분 통과"},
+  {"id": "Q09", "type": "대조", "question": "기안할 때 완료문서 첨부가 안 되고 해지 정보 경고가 떠요", "expected": ["IT-008"], "expect_decision": "answer"},
+  {"id": "Q10", "type": "직원 표현", "question": "메신저에서 받은 파일이 안 받아져요", "expected": ["IT-019"], "expect_decision": "answer"},
+  {"id": "Q11", "type": "조건 명시", "question": "두 달 전에 받은 첨부파일이 다운로드가 안 돼요", "expected": ["IT-019"], "expect_decision": "answer", "note": "답변에 담당자 문의가 붙으면 안 됨"},
+  {"id": "Q12", "type": "대조", "question": "메신저가 계속 안 켜지고 접속이 안 돼요", "expected": ["IT-011"], "expect_decision": "answer"},
+  {"id": "Q13", "type": "직원 표현", "question": "컴퓨터 이름이랑 사용자 이름을 바꾸고 싶어요", "expected": ["IT-020"], "expect_decision": "answer"},
+  {"id": "Q14", "type": "키워드", "question": "netplwiz로 사용자 이름 바꾸는 방법", "expected": ["IT-020"], "expect_decision": "answer"},
+  {"id": "Q15", "type": "입력값", "question": "PC 이름을 바꾸려면 뭐라고 입력해야 해요?", "expected": ["IT-020"], "expect_decision": "answer", "note": "컴퓨터 이름=본인 실제 이름, 사용자 이름=한국발명진흥회"},
+  {"id": "Q16", "type": "범위 밖", "question": "엑셀 매크로가 실행이 안 돼요", "expected": [], "expect_decision": "no_evidence"}
+]

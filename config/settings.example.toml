@@ -1,0 +1,91 @@
+# 설정 예시. 이 파일을 config/settings.toml로 복사해 고친다(settings.toml은 저장소에 올리지 않는다).
+# settings.toml이 없으면 이 예시 파일로 실행되며, 모델은 모두 mock이다.
+# 비밀키는 이 파일에 쓰지 않고 환경 변수 이름만 적는다.
+
+[data]
+excel = "data/raw/cases.xlsx"   # 실제 엑셀 위치(저장소 제외). 영문 경로 권장
+sheet = "조치사항 입력"
+cases = "data/cases.jsonl"      # 변환 결과
+index_dir = "data/index"
+# 챗봇이 쓸 검증 상태. '사용 중지'는 항상 제외된다.
+# 시제품: ["검증 대기", "검증 완료"] / 직원 서비스: ["검증 완료"]
+include_statuses = ["검증 대기", "검증 완료"]
+
+[search]
+variant = "A"            # 아래 variants 중 하나
+top_k = 5
+keyword_weight = 0.2     # 검색어·오류코드 정확 일치 가산점 비중
+keyword_min_len = 2      # 이보다 짧은 검색어는 일치 판정에서 뺀다
+min_score = 0.25         # 1위 점수가 이보다 낮으면 '근거 부족'
+ambiguity_gap = 0.03     # 1위와 차이가 이보다 작은 후보가 있으면 '확인 질문'
+max_candidates = 3       # 확인 질문에 보여 줄 최대 후보 수
+
+[search.variants]
+# 검색용 문장에 넣을 열. 키: id, category, title, symptom, keywords, condition, check, action, escalation, success
+A = ["title", "symptom"]
+B = ["title", "symptom", "keywords", "condition"]
+
+[embedding]
+provider = "mock"        # mock | openai_compat
+model = ""
+base_url = ""            # 예: Ollama라면 http://localhost:11434/v1
+api_key_env = ""         # API 키를 담은 환경 변수 이름(로컬 서버면 비워 둠)
+query_prefix = ""        # 모델이 질의용·문서용 접두어를 요구할 때 사용
+doc_prefix = ""
+dim = 512                # mock 전용
+timeout_seconds = 30
+
+[generation]
+default = "mock"         # 직원 서비스에 쓰는 프로필(항상 하나)
+enabled = ["mock"]       # 관리자 화면에서 고를 수 있는 프로필. default를 포함해야 한다
+timeout_seconds = 60
+
+[generation.profiles.mock]
+provider = "mock"
+
+[generation.profiles.luna]
+provider = "openai_compat"
+model = "<모델 이름>"
+base_url = "https://api.openai.com/v1"
+api_key_env = "OPENAI_API_KEY"
+
+[generation.profiles.terra]
+provider = "openai_compat"
+model = "<모델 이름>"
+base_url = "https://api.openai.com/v1"
+api_key_env = "OPENAI_API_KEY"
+
+[generation.profiles.sol]
+provider = "openai_compat"
+model = "<모델 이름>"
+base_url = "https://api.openai.com/v1"
+api_key_env = "OPENAI_API_KEY"
+
+[generation.profiles.local]
+provider = "openai_compat"
+model = "<모델 이름>"
+base_url = "http://localhost:11434/v1"
+api_key_env = ""
+
+# 모델별 추가 요청 파라미터가 필요하면 이렇게 둔다(요청 본문에 그대로 합쳐진다).
+# [generation.profiles.luna.params]
+# max_completion_tokens = 400
+
+[answer]
+# verbatim: 조치 절차는 엑셀 원문 그대로 보여 주고, 모델은 짧은 안내 문장만 쓴다.
+# generate: 모델이 사례를 바탕으로 답변 전체를 쓴다(원문은 접어서 함께 보여 준다).
+mode = "verbatim"
+prompt_intro = "config/prompts/intro.txt"
+prompt_generate = "config/prompts/generate.txt"
+clarify_message = "비슷한 사례가 여러 개 있습니다. 지금 상황에 가장 가까운 것을 골라 주시거나, 상황을 조금 더 알려 주세요."
+no_evidence_message = "등록된 조치 사례에서 관련 내용을 찾지 못했습니다. 증상이나 오류 문구를 더 구체적으로 적어 주시거나 전산 담당자에게 문의해 주세요."
+intro_fallback = "질문과 가장 가까운 조치 사례입니다. 아래 순서대로 따라 해 보세요."
+session_ttl_minutes = 30
+
+[server]
+host = "127.0.0.1"       # 다른 PC에서 접속하게 하려면 0.0.0.0
+port = 8000
+admin_token_env = "KIPA_ADMIN_TOKEN"   # 이 환경 변수가 있으면 관리자 화면(모델 선택)이 켜진다
+
+[log]
+path = "logs/queries.jsonl"
