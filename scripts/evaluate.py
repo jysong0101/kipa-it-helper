@@ -71,10 +71,11 @@ def main() -> int:
             verdict, ranks = judge_search(q.get("expected", []), ids, top_k)
             exp_dec = q.get("expect_decision", "")
             dec_ok = "" if not exp_dec else ("일치" if decision == exp_dec else "불일치")
-            usage, gen_ms = None, ""
+            usage, gen_ms, answer_text, answer_err = None, "", "", ""
             if args.with_answer and decision == "answer":
                 r = svc.ask(q["question"], model=args.model)
                 usage, gen_ms = r.get("usage"), r.get("elapsed_ms")
+                answer_text, answer_err = r.get("message", ""), r.get("error") or ""
             counts[verdict] = counts.get(verdict, 0) + 1
             rows.append({
                 "검색안": v, "질문 ID": q["id"], "유형": q.get("type", ""), "질문": q["question"],
@@ -85,7 +86,8 @@ def main() -> int:
                 "키워드 일치": "; ".join(f"{r['id']}:{'/'.join(r['matched'])}" for r in results if r["matched"]),
                 "검색 ms": round((time.perf_counter() - started) * 1000) if not gen_ms else "",
                 "답변 ms": gen_ms, "입력 토큰": (usage or {}).get("input_tokens", ""),
-                "출력 토큰": (usage or {}).get("output_tokens", ""), "메모": q.get("note", ""),
+                "출력 토큰": (usage or {}).get("output_tokens", ""),
+                "답변 문장": answer_text, "모델 오류": answer_err, "메모": q.get("note", ""),
             })
             print(f"  {q['id']:<4} {verdict:<5} {ranks:<40} 분기 {decision}{' ('+dec_ok+')' if dec_ok else ''}")
         print("  요약: " + ", ".join(f"{k} {n}건" for k, n in counts.items()))
