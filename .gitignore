@@ -28,3 +28,6 @@ build/
 logs/
 data/eval/
 config/settings.toml
+
+# 내부 메모(서버 정보·사례별 지침). 저장소가 공개인 동안 올리지 않는다
+docs/internal-notes.md
