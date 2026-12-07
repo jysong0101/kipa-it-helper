@@ -1,0 +1,22 @@
+# 모델 프로필 예시. 실제 값은 models.local.yaml(저장소 제외)에 두고, 비밀키는 환경 변수로 읽는다.
+
+default: luna                  # 직원 서비스에 쓰는 모델 (항상 하나)
+enabled: [luna, terra, sol]    # 관리자·테스트 화면에서 고를 수 있는 목록
+
+profiles:
+  luna:
+    provider: openai
+    model: <모델 이름>
+    api_key_env: OPENAI_API_KEY
+  terra:
+    provider: openai
+    model: <모델 이름>
+    api_key_env: OPENAI_API_KEY
+  sol:
+    provider: openai
+    model: <모델 이름>
+    api_key_env: OPENAI_API_KEY
+  local:
+    provider: local
+    model: <모델 이름>
+    base_url: <로컬 모델 서버 주소>

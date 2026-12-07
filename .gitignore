@@ -1,0 +1,25 @@
+# 사례 원본·인덱스·모델 파일은 저장소에 올리지 않는다
+*.xlsx
+*.xls
+data/raw/
+data/index/
+data/*.jsonl
+*.gguf
+*.bin
+*.safetensors
+
+# 비밀키·로컬 설정
+.env
+.env.*
+config/*.local.*
+config/secrets*
+
+# 환경·빌드
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+dist/
+build/
+.DS_Store
