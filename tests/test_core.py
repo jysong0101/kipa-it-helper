@@ -72,6 +72,10 @@ class ConfigTest(unittest.TestCase):
     def test_example_settings_load(self):
         load_settings(EXAMPLE_SETTINGS)
 
+    def test_ollama_preset_loads(self):
+        s = load_settings(EXAMPLE_SETTINGS.parent / "settings.ollama.example.toml")
+        self.assertEqual(s["embedding"]["model"], "bge-m3")
+
     def test_default_must_be_enabled(self):
         s = load_settings(EXAMPLE_SETTINGS)
         s["generation"]["enabled"] = ["luna"]

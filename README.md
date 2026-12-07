@@ -57,6 +57,16 @@ $env:KIPA_ADMIN_TOKEN = "원하는-값"; .venv\Scripts\python.exe -m app.server
 
 ## 실제 모델 연결
 
+**임베딩 (Ollama + bge-m3, 확인됨)**: Ollama를 설치하고 `ollama pull bge-m3`를 한 뒤 아래처럼 설정을 복사하면 바로 벡터화·검색이 된다. 인터넷이 막힌 PC는 [docs/INSTALL-internal.md](docs/INSTALL-internal.md)를 본다.
+
+```powershell
+copy config\settings.ollama.example.toml config\settings.toml
+.venv\Scripts\python.exe scripts\build_index.py
+.venv\Scripts\python.exe scripts\evaluate.py
+```
+
+**직접 설정할 때**
+
 1. `config/settings.example.toml`을 `config/settings.toml`로 복사한다(저장소 제외 파일).
 2. `[embedding]`의 `provider = "openai_compat"`, `model`, `base_url`을 채운다. 모델이 질의·문서 접두어를 요구하면 `query_prefix`, `doc_prefix`도 채운다.
 3. `[generation.profiles.*]`의 `model`을 채우고 `default`·`enabled`를 고른다.

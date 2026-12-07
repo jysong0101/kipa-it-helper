@@ -28,7 +28,7 @@ B = ["title", "symptom", "keywords", "condition"]
 [embedding]
 provider = "mock"        # mock | openai_compat
 model = ""
-base_url = ""            # 예: Ollama라면 http://localhost:11434/v1
+base_url = ""            # 예: Ollama라면 http://127.0.0.1:11434/v1
 api_key_env = ""         # API 키를 담은 환경 변수 이름(로컬 서버면 비워 둠)
 query_prefix = ""        # 모델이 질의용·문서용 접두어를 요구할 때 사용
 doc_prefix = ""
@@ -64,7 +64,7 @@ api_key_env = "OPENAI_API_KEY"
 [generation.profiles.local]
 provider = "openai_compat"
 model = "<모델 이름>"
-base_url = "http://localhost:11434/v1"
+base_url = "http://127.0.0.1:11434/v1"
 api_key_env = ""
 
 # 모델별 추가 요청 파라미터가 필요하면 이렇게 둔다(요청 본문에 그대로 합쳐진다).
