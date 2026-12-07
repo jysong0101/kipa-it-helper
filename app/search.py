@@ -81,6 +81,18 @@ def keyword_matches(question: str, case: dict, min_len: int = 2) -> list[str]:
     return found
 
 
+def keyword_case_counts(cases: list[dict]) -> dict[str, int]:
+    """검색어마다 그 말이 검색어·오류코드 칸에 들어 있는 사례 수를 센다(띄어쓰기 무시)."""
+    texts = [normalize(c.get("keywords", "")).replace(" ", "") for c in cases]
+    counts = {}
+    for c in cases:
+        for term in split_terms(c.get("keywords", "")):
+            t = normalize(term).replace(" ", "")
+            if t and t not in counts:
+                counts[t] = sum(1 for x in texts if t in x)
+    return counts
+
+
 class Searcher:
     def __init__(self, cases: list[dict], index: VectorIndex, embedder, search_cfg: dict, query_prefix: str = ""):
         self.cases = cases
@@ -88,6 +100,12 @@ class Searcher:
         self.embedder = embedder
         self.cfg = search_cfg
         self.query_prefix = query_prefix
+        self.term_counts = keyword_case_counts(cases)
+
+    def _distinct(self, term: str) -> bool:
+        """여러 사례에 공통인 검색어(예: 'VDI 접속')는 사례를 가르지 못하므로 가산점을 주지 않는다."""
+        limit = self.cfg.get("keyword_max_cases", 1)
+        return self.term_counts.get(normalize(term).replace(" ", ""), 1) <= limit
 
     def search(self, question: str, restrict: set[str] | None = None) -> list[dict]:
         qvec = self.embedder.embed([self.query_prefix + question])[0]
@@ -99,7 +117,7 @@ class Searcher:
             if restrict is not None and c["id"] not in restrict:
                 continue
             matched = keyword_matches(question, c, min_len)
-            kw = min(1.0, 0.5 * len(matched))
+            kw = min(1.0, 0.5 * sum(1 for t in matched if self._distinct(t)))
             cos = cosine.get(c["id"], 0.0)
             results.append({
                 "id": c["id"],

@@ -17,8 +17,9 @@ variant = "A"            # 아래 variants 중 하나
 top_k = 5
 keyword_weight = 0.2     # 검색어·오류코드 정확 일치 가산점 비중
 keyword_min_len = 2      # 이보다 짧은 검색어는 일치 판정에서 뺀다
+keyword_max_cases = 1    # 검색어 칸에 이보다 많은 사례가 가진 말(예: 'VDI 접속')은 가산점을 주지 않는다
 min_score = 0.60         # 1위 점수가 이보다 낮으면 '근거 부족'. bge-m3: 범위 밖 질문 1위 0.53 이하, 정상 질문 1위 0.64 이상
-ambiguity_gap = 0.03     # 1위와 차이가 이보다 작은 후보가 있으면 '확인 질문'. bge-m3에서는 점수 차만으로 모호한 질문(VDI 접속이 안 돼요)을 가르지 못함(PROGRESS.md)
+ambiguity_gap = 0.07     # 1위와 차이가 이보다 작은 후보가 있으면 '확인 질문'. bge-m3·A안: 모호한 질문 0.039, 정상 질문 최소 0.101
 max_candidates = 3       # 확인 질문에 보여 줄 최대 후보 수
 
 [search.variants]

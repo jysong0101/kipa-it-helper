@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.answer import decide  # noqa: E402
 from app.cases import filter_by_status, validate, write_jsonl  # noqa: E402
 from app.config import EXAMPLE_SETTINGS, ConfigError, load_settings, validate_settings  # noqa: E402
-from app.search import keyword_matches  # noqa: E402
+from app.search import Searcher, VectorIndex, keyword_matches  # noqa: E402
 from app.service import ChatService  # noqa: E402
 
 FAKE = [
@@ -66,6 +66,23 @@ class SearchTest(unittest.TestCase):
         self.assertEqual(decide([{"id": "a", "score": 0.8}, {"id": "b", "score": 0.5}], cfg)[0], "answer")
         d, picked = decide([{"id": "a", "score": 0.8}, {"id": "b", "score": 0.78}], cfg)
         self.assertEqual((d, [p["id"] for p in picked]), ("clarify", ["a", "b"]))
+
+    def test_shared_keyword_gets_no_bonus(self):
+        # '공통 오류'는 두 사례 모두에 있어 사례를 가르지 못한다 → 가산점 없음. 고유 코드만 가산점.
+        cases = copy.deepcopy(FAKE[:2])
+        cases[0]["keywords"] += ", 공통 오류"
+        cases[1]["keywords"] += ", 공통 오류"
+
+        class ZeroEmbedder:
+            def embed(self, texts):
+                return [[1.0] for _ in texts]
+
+        index = VectorIndex([c["id"] for c in cases], [[0.0], [0.0]], {})
+        s = Searcher(cases, index, ZeroEmbedder(), {"keyword_weight": 0.2})
+        r = {x["id"]: x for x in s.search("공통 오류가 떠요")}
+        self.assertEqual((r["IT-901"]["keyword"], r["IT-902"]["keyword"]), (0, 0))
+        self.assertEqual(r["IT-901"]["matched"], ["공통 오류"])  # 일치 표시는 남긴다
+        self.assertEqual(s.search("E-101 공통 오류")[0]["id"], "IT-901")
 
 
 class ConfigTest(unittest.TestCase):

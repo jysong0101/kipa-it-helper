@@ -16,6 +16,7 @@ variant = "A"            # 아래 variants 중 하나
 top_k = 5
 keyword_weight = 0.2     # 검색어·오류코드 정확 일치 가산점 비중
 keyword_min_len = 2      # 이보다 짧은 검색어는 일치 판정에서 뺀다
+keyword_max_cases = 1    # 검색어 칸에 이보다 많은 사례가 가진 말(예: 'VDI 접속')은 가산점을 주지 않는다
 min_score = 0.25         # 1위 점수가 이보다 낮으면 '근거 부족'
 ambiguity_gap = 0.03     # 1위와 차이가 이보다 작은 후보가 있으면 '확인 질문'
 max_candidates = 3       # 확인 질문에 보여 줄 최대 후보 수
