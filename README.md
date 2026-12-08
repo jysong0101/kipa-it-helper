@@ -6,6 +6,14 @@
 - 외부 패키지는 `openpyxl` 하나뿐이다. 웹 서버와 모델 호출은 Python 표준 라이브러리로 동작한다(내부망 반입이 쉽다).
 - 진행 상황은 `PROGRESS.md`, 프로젝트 맥락은 `CLAUDE.md`를 본다.
 
+## 새 PC 설치 (명령 하나, 권장)
+
+사례 엑셀을 `data\raw\cases.xlsx`로 복사한 뒤 저장소 폴더에서 실행한다. 설치부터 벡터화·평가·서버 확인까지 단계별로 통과/실패를 보여 준다. 자세한 내용과 운영 전 체크리스트는 [docs/INSTALL-internal.md](docs/INSTALL-internal.md).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -InstallOllama
+```
+
 ## 빠른 실행 (mock)
 
 준비물: Python 3.11 이상, 사례 엑셀(`조치사항 입력` 시트가 있는 파일).
@@ -57,7 +65,7 @@ $env:KIPA_ADMIN_TOKEN = "원하는-값"; .venv\Scripts\python.exe -m app.server
 
 ## 실제 모델 연결
 
-**임베딩 (Ollama + bge-m3, 확인됨)**: Ollama를 설치하고 `ollama pull bge-m3`를 한 뒤 아래처럼 설정을 복사하면 바로 벡터화·검색이 된다. 인터넷이 막힌 PC는 [docs/INSTALL-internal.md](docs/INSTALL-internal.md)를 본다.
+**임베딩 (Ollama + bge-m3, 확인됨)**: `scripts\setup.ps1`이 아래를 자동으로 한다. 직접 하려면 Ollama를 설치하고 `ollama pull bge-m3`를 한 뒤 설정을 복사한다. 인터넷이 막힌 PC는 [docs/INSTALL-internal.md](docs/INSTALL-internal.md) 부록을 본다.
 
 ```powershell
 copy config\settings.ollama.example.toml config\settings.toml

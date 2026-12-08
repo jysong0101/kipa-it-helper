@@ -8,6 +8,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -104,6 +105,16 @@ def make_handler(service: ChatService, settings: dict):
     return Handler
 
 
+def warm_up(service: ChatService) -> None:
+    """임베딩 모델을 미리 불러 둔다. Ollama는 첫 호출에 모델을 올리느라 30초 가까이 걸릴 수 있다."""
+    start = time.perf_counter()
+    try:
+        service.embedder.embed(["준비"])
+        print(f"임베딩 모델 준비 완료 ({time.perf_counter() - start:.1f}초)")
+    except Exception as e:  # 실패해도 서버는 띄운다. 질문 시 같은 오류가 다시 보인다
+        print(f"경고: 임베딩 모델 준비 실패 ({e}). Ollama가 켜져 있는지 확인하세요.", file=sys.stderr)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="전산 조치사항 챗봇 서버")
     ap.add_argument("--config", help="설정 파일 경로(기본: config/settings.toml, 없으면 예시 파일)")
@@ -122,6 +133,7 @@ def main() -> int:
     print(f"사례 {len(service.cases)}건 / 검색안 {service.variant} / 임베딩 {service.embedder.name} / "
           f"생성 {service.default_model} / 답변 방식 {service.mode}")
     print(service.index_note)
+    warm_up(service)
     print(f"http://{'localhost' if host in ('127.0.0.1', '0.0.0.0') else host}:{port} 에서 실행 중 (종료: Ctrl+C)")
     server = ThreadingHTTPServer((host, port), make_handler(service, settings))
     try:

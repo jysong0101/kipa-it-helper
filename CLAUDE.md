@@ -51,6 +51,12 @@
 
 ## 6. 작업 방식
 
+### 새 PC에서 처음 할 일
+
+1. 사례 엑셀이 `data/raw/cases.xlsx`에 있는지 확인한다(없으면 사용자에게 받는다. git에 없다). `docs/internal-notes.md`도 저장소에 없으니 필요하면 사용자에게 받는다.
+2. `powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -InstallOllama`를 실행하고, 요약 표와 평가 결과를 `PROGRESS.md`의 bge-m3 표와 비교해 보고한다.
+3. 직원 서비스로 열기 전에는 `docs/INSTALL-internal.md` 3절 체크리스트(검증 완료만, 접속 허용, 모델 상주)를 사용자와 확인한다.
+
 - 개발은 VS Code Claude Code 플러그인을 기본으로 쓴다. 로컬 PC에서 개발해 푸시하고 서버에서 `git pull`로 받는 흐름을 기본으로 한다.
 - 엑셀 원본, 임베딩 결과, 모델 파일은 저장소에 올리지 않는다(`.gitignore`).
 - 중요한 결정과 테스트 결과는 `PROGRESS.md`에 기록한다. 대화 기록은 환경·계정 간에 공유되지 않는다.
