@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>검색 과정 시연</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --bg:#f5f6f8; --surface-1:#ffffff; --surface-2:#f8f9fb; --line:#e3e6eb; --grid:#eceef2;
+    --text-primary:#1f2430; --text-secondary:#667085; --accent:#2457c5;
+    --series-1:#257de0; --series-2:#f47230;
+    --band:rgba(242,166,0,.16); --threshold:#1f2430;
+    --good:#0aac23; --warning:#fbb315; --neutral:#98a2b3;
+    --good-bg:#ecfdf3; --warning-bg:#fffaeb; --neutral-bg:#f2f4f7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --bg:#111214; --surface-1:#191919; --surface-2:#202124; --line:#2e3036; --grid:#26282c;
+      --text-primary:#efefef; --text-secondary:#9c9c9c; --accent:#6f9bff;
+      --series-1:#338ced; --series-2:#e76624;
+      --band:rgba(210,142,5,.20); --threshold:#efefef;
+      --good-bg:#0f2a17; --warning-bg:#2d2410; --neutral-bg:#24262b;
+    }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; }
+  .viz-root { min-height:100vh; background:var(--bg); color:var(--text-primary);
+    font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; font-size:14px; }
+  .wrap { max-width:1180px; margin:0 auto; padding:24px 20px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--text-secondary); margin:0 0 18px; }
+  .card { background:var(--surface-1); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .ask { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .ask input[type=text] { flex:1 1 380px; font:inherit; font-size:16px; padding:10px 12px; border:1px solid var(--line);
+    border-radius:8px; background:var(--surface-1); color:var(--text-primary); }
+  button { font:inherit; cursor:pointer; border-radius:8px; border:1px solid var(--line); background:var(--surface-1); color:var(--text-primary); padding:9px 14px; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .seg button { border:0; border-radius:0; padding:9px 12px; }
+  .seg button[aria-pressed=true] { background:var(--accent); color:#fff; }
+  .examples { margin-top:12px; display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; }
+  .examples .grp { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .examples .grp > span { color:var(--text-secondary); font-size:12.5px; }
+  .chip { padding:4px 10px; font-size:13px; border-radius:999px; background:var(--surface-2); }
+  .steps { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:16px 0; }
+  .step { background:var(--surface-1); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .step .n { color:var(--text-secondary); font-size:12.5px; }
+  .step .v { font-size:15px; font-weight:600; margin-top:4px; }
+  .step .d { color:var(--text-secondary); font-size:12.5px; margin-top:4px; }
+  .main { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:16px; align-items:start; }
+  .chart-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .chart-head h2, .side h2 { font-size:15px; margin:0; }
+  .legend { display:flex; gap:14px; color:var(--text-secondary); font-size:12.5px; flex-wrap:wrap; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+  .legend .ln { width:2px; height:12px; background:var(--threshold); border-radius:0; }
+  .legend .bd { background:var(--band); width:14px; }
+  .rows { position:relative; }
+  .row { display:grid; grid-template-columns:230px minmax(0,1fr) 52px; align-items:center; height:30px; }
+  .row .lab { font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-right:10px; }
+  .row .lab b { font-weight:600; margin-right:4px; }
+  .row.dim .lab { color:var(--text-secondary); }
+  .track { position:relative; height:100%; }
+  .band { position:absolute; top:0; bottom:0; background:var(--band); }
+  .thr { position:absolute; top:0; bottom:0; width:0; border-left:2px dashed var(--threshold); opacity:.55; }
+  .bar { position:absolute; top:8px; height:14px; display:flex; gap:2px; }
+  .bar .s1 { background:var(--series-1); height:100%; border-radius:0 4px 4px 0; }
+  .bar .s2 { background:var(--series-2); height:100%; border-radius:0 4px 4px 0; }
+  .bar.has2 .s1 { border-radius:0; }
+  .row.dim .bar { opacity:.38; }
+  .row .val { font-size:12.5px; text-align:right; font-variant-numeric:tabular-nums; }
+  .row.pick .lab { font-weight:600; }
+  .row:hover { background:var(--surface-2); }
+  .axis { display:grid; grid-template-columns:230px minmax(0,1fr) 52px; height:22px; color:var(--text-secondary); font-size:11.5px; }
+  .axis .ticks { position:relative; border-top:1px solid var(--line); }
+  .axis .ticks span { position:absolute; top:3px; transform:translateX(-50%); }
+  .thr-lab { position:absolute; top:-18px; font-size:11.5px; color:var(--text-secondary); transform:translateX(-50%); white-space:nowrap; }
+  .more { margin-top:8px; display:flex; gap:8px; }
+  .side { display:flex; flex-direction:column; gap:12px; }
+  .verdict { border-radius:10px; padding:14px 16px; border:1px solid var(--line); }
+  .verdict.answer { background:var(--good-bg); border-color:var(--good); }
+  .verdict.clarify { background:var(--warning-bg); border-color:var(--warning); }
+  .verdict.no_evidence { background:var(--neutral-bg); border-color:var(--neutral); }
+  .verdict .big { font-size:20px; font-weight:700; display:flex; align-items:center; gap:8px; }
+  .verdict .ico { width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:13px; color:#111; }
+  .verdict.answer .ico { background:var(--good); color:#fff; }
+  .verdict.clarify .ico { background:var(--warning); }
+  .verdict.no_evidence .ico { background:var(--neutral); color:#fff; }
+  .checks { margin:10px 0 0; padding:0; list-style:none; }
+  .checks li { padding:6px 0; border-top:1px solid var(--line); font-size:13.5px; line-height:1.5; }
+  .checks li:first-child { border-top:0; }
+  .checks .k { color:var(--text-secondary); font-size:12.5px; display:block; }
+  .tag { display:inline-block; font-size:12px; padding:1px 7px; border-radius:999px; border:1px solid var(--line); margin-left:4px; }
+  .seen { font-size:13.5px; line-height:1.6; }
+  .seen .q { background:var(--surface-2); border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-top:6px; }
+  .seen ul { margin:6px 0 0; padding-left:18px; }
+  .tune label { display:grid; grid-template-columns:1fr 54px; gap:4px 8px; align-items:center; font-size:13px; margin-top:8px; }
+  .tune input[type=range] { grid-column:1 / span 2; width:100%; }
+  .tune .num { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
+  .tune .changed { color:var(--accent); }
+  .note { color:var(--text-secondary); font-size:12.5px; line-height:1.5; }
+  #tip { position:fixed; pointer-events:none; background:var(--surface-1); border:1px solid var(--line); border-radius:8px;
+    padding:8px 10px; font-size:12.5px; box-shadow:0 4px 16px rgba(0,0,0,.12); display:none; max-width:320px; z-index:5; line-height:1.5; }
+  table { border-collapse:collapse; width:100%; font-size:12.5px; }
+  th, td { border-bottom:1px solid var(--line); padding:5px 6px; text-align:left; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .empty { color:var(--text-secondary); padding:40px 0; text-align:center; }
+  .err { color:#b42318; margin-top:8px; }
+  @media (max-width: 900px) {
+    .main { grid-template-columns:1fr; } .steps { grid-template-columns:repeat(2,1fr); }
+    .row, .axis { grid-template-columns:150px minmax(0,1fr) 46px; }
+  }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <h1>검색 과정 시연</h1>
+  <p class="sub">질문 하나가 사례 검색을 거쳐 <b>답변 · 확인 질문 · 근거 부족</b> 중 어디로 가는지 보여 줍니다. 생성 모델은 쓰지 않습니다.</p>
+
+  <div class="card">
+    <form class="ask" id="f">
+      <input type="text" id="q" placeholder="직원이 할 법한 질문을 입력하세요" autocomplete="off" maxlength="1000">
+      <div class="seg" id="variants" role="group" aria-label="검색안"></div>
+      <button class="primary" type="submit">검색</button>
+    </form>
+    <div class="examples" id="examples"></div>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="steps" id="steps"></div>
+
+  <div class="main">
+    <div class="card">
+      <div class="chart-head">
+        <h2 id="chartTitle">사례별 점수</h2>
+        <div class="legend">
+          <span><i style="background:var(--series-1)"></i>의미 유사도(코사인)</span>
+          <span><i style="background:var(--series-2)"></i>검색어 일치 가산점</span>
+          <span><i class="ln"></i>근거 기준선</span>
+          <span><i class="bd"></i>1위와 '비슷함' 구간</span>
+        </div>
+      </div>
+      <div id="chart"><div class="empty">위에서 질문을 입력하거나 예시를 눌러 보세요.</div></div>
+      <div class="more" id="more" hidden>
+        <button type="button" id="toggleAll">전체 보기</button>
+        <button type="button" id="toggleTable">표로 보기</button>
+      </div>
+      <div id="table" hidden></div>
+    </div>
+
+    <div class="side">
+      <div id="verdict"></div>
+      <div class="card" id="seen" hidden></div>
+      <div class="card tune">
+        <h2>기준값 바꿔 보기</h2>
+        <label>근거 기준선 (1위가 이보다 낮으면 근거 부족)<span class="num" id="msV"></span>
+          <input type="range" id="ms" min="0.40" max="0.90" step="0.01"></label>
+        <label>'비슷함' 폭 (1위와 차이가 이보다 작으면 확인 질문)<span class="num" id="gapV"></span>
+          <input type="range" id="gap" min="0" max="0.20" step="0.005"></label>
+        <div class="more"><button type="button" id="reset">서버 설정값으로</button></div>
+        <p class="note">여기서 바꾼 값은 이 화면에서만 쓰입니다. 서버 설정은 바뀌지 않습니다.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="tip"></div>
+</div>
+
+<script>
+const EXAMPLES = [
+  ["바로 답함", ["SSL 오류입니다 라고 뜨면서 VDI가 접속이 안 돼요", "메신저에서 받은 파일이 안 받아져요", "PC 이름을 바꾸고 싶어요"]],
+  ["확인 질문", ["VDI 접속이 안 돼요", "한글이 안 돼요"]],
+  ["근거 부족", ["연차 신청은 어디서 하나요", "모니터가 안 켜져요"]],
+  ["한계 사례", ["초과근무 신청은 어떻게 하나요"]],
+];
+const LABEL = { answer: "답변", clarify: "확인 질문", no_evidence: "근거 부족" };
+const ICON = { answer: "✓", clarify: "?", no_evidence: "–" };
+const $ = (id) => document.getElementById(id);
+const fmt = (x) => x.toFixed(3);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+let data = null, server = null, variant = null, showAll = false;
+let tune = { ms: null, gap: null };
+
+function decide(results, ms, gap, maxC) {
+  // app/answer.py decide()와 같은 규칙
+  if (!results.length || results[0].score < ms) return ["no_evidence", []];
+  const top = results[0];
+  const close = results.slice(1, maxC).filter((r) => top.score - r.score < gap);
+  return close.length ? ["clarify", [top, ...close]] : ["answer", [top]];
+}
+
+function renderExamples() {
+  $("examples").innerHTML = EXAMPLES.map(([g, qs]) =>
+    `<div class="grp"><span>${g}</span>${qs.map((q) => `<button type="button" class="chip">${esc(q)}</button>`).join("")}</div>`).join("");
+  $("examples").querySelectorAll(".chip").forEach((b) => b.onclick = () => { $("q").value = b.textContent; run(); });
+}
+
+function renderVariants(list) {
+  $("variants").innerHTML = list.map((v) =>
+    `<button type="button" data-v="${v}" aria-pressed="${v === variant}">검색안 ${v}</button>`).join("");
+  $("variants").querySelectorAll("button").forEach((b) => b.onclick = () => { variant = b.dataset.v; renderVariants(list); if ($("q").value.trim()) run(); });
+}
+
+async function run(ev) {
+  if (ev) ev.preventDefault();
+  const question = $("q").value.trim();
+  if (!question) return;
+  $("err").textContent = "";
+  try {
+    const r = await fetch("/api/demo", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, variant }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.status);
+    data = j;
+    if (!server) {
+      server = j.settings; variant = j.variant; renderVariants(j.variants);
+      tune = { ms: server.min_score, gap: server.ambiguity_gap }; syncSliders();
+    }
+    render();
+  } catch (e) { $("err").textContent = "검색 실패: " + e.message; }
+}
+
+function syncSliders() {
+  $("ms").value = tune.ms; $("gap").value = tune.gap;
+  $("msV").textContent = Number(tune.ms).toFixed(2); $("gapV").textContent = Number(tune.gap).toFixed(3);
+  $("msV").classList.toggle("changed", server && Math.abs(tune.ms - server.min_score) > 1e-9);
+  $("gapV").classList.toggle("changed", server && Math.abs(tune.gap - server.ambiguity_gap) > 1e-9);
+}
+
+function render() {
+  if (!data) return;
+  const res = data.results, s = data.settings;
+  const [dec, picked] = decide(res, tune.ms, tune.gap, s.max_candidates);
+  const pickedIds = new Set(picked.map((p) => p.id));
+  const top = res[0], second = res[1];
+  const bonusAny = res.filter((r) => r.keyword > 0);
+  const matchedNoBonus = res.filter((r) => r.matched.length && !r.keyword);
+
+  // 처리 단계
+  $("steps").innerHTML = [
+    ["① 질문을 벡터로", data.embedding.replace("openai_compat:", ""), `검색 ${data.elapsed_ms}ms (질문 임베딩 + 비교)`],
+    ["② 사례와 비교", `${res.length}건 코사인 유사도`, `검색안 ${data.variant}: ${data.fields.join(" + ")}`],
+    ["③ 검색어 일치", bonusAny.length ? bonusAny.map((r) => `${r.id} +${(s.keyword_weight * r.keyword).toFixed(2)}`).join(", ") : "가산점 없음",
+      matchedNoBonus.length ? `공통 검색어라 가산점 제외: ${[...new Set(matchedNoBonus.flatMap((r) => r.matched))].join(", ")}` : "오류 문구·고유 제품명이 질문에 있으면 가산"],
+    ["④ 판정", LABEL[dec], dec === "clarify" ? `후보 ${picked.length}개를 보여 주고 묻기` : dec === "answer" ? `${top.id} 원문 절차 안내` : "억지로 안내하지 않음"],
+  ].map(([n, v, d]) => `<div class="step"><div class="n">${n}</div><div class="v">${esc(v)}</div><div class="d">${esc(d)}</div></div>`).join("");
+
+  // 차트
+  const rows = showAll ? res : res.slice(0, 10);
+  const max = Math.max(1, ...res.map((r) => r.score));
+  const pct = (x) => `${(Math.max(0, x) / max) * 100}%`;
+  const bandL = top.score - tune.gap;
+  const ticks = [0, 0.2, 0.4, 0.6, 0.8, 1.0].filter((t) => t <= max);
+  $("chartTitle").textContent = `사례별 점수 (${showAll ? "전체 " + res.length + "건" : "상위 10건"})`;
+  $("chart").innerHTML =
+    `<div class="rows">` + rows.map((r, i) => {
+      const bonus = s.keyword_weight * r.keyword;
+      const cls = pickedIds.has(r.id) ? "pick" : (dec === "no_evidence" && i === 0 ? "" : "dim");
+      return `<div class="row ${cls}" data-id="${r.id}">
+        <div class="lab" title="${esc(r.title)}"><b>${r.id}</b>${esc(r.title)}</div>
+        <div class="track">
+          <div class="band" style="left:${pct(bandL)};width:calc(${pct(top.score)} - ${pct(bandL)})"></div>
+          <div class="thr" style="left:${pct(tune.ms)}">${i === 0 ? `<span class="thr-lab">기준 ${Number(tune.ms).toFixed(2)}</span>` : ""}</div>
+          <div class="bar ${bonus > 0 ? "has2" : ""}" style="left:0;width:${pct(r.score)}">
+            <div class="s1" style="flex:${Math.max(r.cosine, 0)}"></div>${bonus > 0 ? `<div class="s2" style="flex:${bonus}"></div>` : ""}
+          </div>
+        </div>
+        <div class="val">${r.score.toFixed(3)}</div></div>`;
+    }).join("") + `</div>
+    <div class="axis"><div></div><div class="ticks">${ticks.map((t) => `<span style="left:${pct(t)}">${t.toFixed(1)}</span>`).join("")}</div><div></div></div>`;
+  $("chart").querySelector(".rows").style.paddingTop = "18px";
+  $("more").hidden = false;
+  $("toggleAll").textContent = showAll ? "상위 10건만" : `전체 ${res.length}건 보기`;
+  $("chart").querySelectorAll(".row").forEach((el) => {
+    const r = res.find((x) => x.id === el.dataset.id);
+    el.onmousemove = (e) => showTip(e, r, s);
+    el.onmouseleave = () => ($("tip").style.display = "none");
+  });
+  renderTable(res, s);
+
+  // 판정 카드
+  const gap12 = second ? top.score - second.score : null;
+  const checks = [];
+  checks.push(`<li><span class="k">1. 근거가 있는가</span>1위 ${top.id} <b>${fmt(top.score)}</b> ${top.score >= tune.ms ? "≥" : "<"} 기준 ${Number(tune.ms).toFixed(2)}
+    <span class="tag">${top.score >= tune.ms ? "근거 있음" : "근거 부족"}</span></li>`);
+  if (top.score >= tune.ms && second) {
+    checks.push(`<li><span class="k">2. 비슷한 후보가 있는가</span>2위 ${second.id}와 차이 <b>${fmt(gap12)}</b> ${gap12 < tune.gap ? "<" : "≥"} 폭 ${Number(tune.gap).toFixed(3)}
+      <span class="tag">${gap12 < tune.gap ? "구분 필요" : "1위가 뚜렷함"}</span></li>`);
+  }
+  $("verdict").innerHTML = `<div class="verdict ${dec}">
+    <div class="big"><span class="ico" aria-hidden="true">${ICON[dec]}</span>${LABEL[dec]}</div>
+    <ul class="checks">${checks.join("")}</ul></div>`;
+
+  // 직원이 보는 화면
+  let seen = `<h2>직원 화면에는</h2><div class="seen">`;
+  if (dec === "answer") seen += `<div class="q"><b>${esc(top.title)}</b> 사례로 안내하고, 엑셀의 확인 방법·조치 절차·성공 기준·이관 조건을 <b>원문 그대로</b> 보여 줍니다.</div>`;
+  else if (dec === "clarify") seen += `<div class="q">비슷한 사례가 여러 개입니다. 가장 가까운 것을 고르거나 상황을 더 알려 주세요.<ul>${picked.map((p) => `<li>${p.id} ${esc(p.title)}</li>`).join("")}</ul></div><p class="note">직원이 고르면 그 사례로 답하고, 글로 더 적으면 이 후보 안에서 다시 찾습니다.</p>`;
+  else seen += `<div class="q">등록된 조치 사례에서 관련 내용을 찾지 못했습니다. 증상이나 오류 문구를 더 구체적으로 적어 주시거나 전산 담당자에게 문의해 주세요.</div>`;
+  $("seen").innerHTML = seen + "</div>";
+  $("seen").hidden = false;
+}
+
+function renderTable(res, s) {
+  $("table").innerHTML = `<table><thead><tr><th>순위</th><th>사례</th><th class="n">코사인</th><th class="n">가산</th><th class="n">점수</th><th>검색어 일치</th></tr></thead><tbody>` +
+    res.map((r, i) => `<tr><td>${i + 1}</td><td>${r.id} ${esc(r.title)}</td><td class="n">${fmt(r.cosine)}</td>
+      <td class="n">${(s.keyword_weight * r.keyword).toFixed(2)}</td><td class="n">${fmt(r.score)}</td>
+      <td>${esc(r.matched.join(", "))}${r.matched.length && !r.keyword ? " (공통어, 가산 없음)" : ""}</td></tr>`).join("") + `</tbody></table>`;
+}
+
+function showTip(e, r, s) {
+  const t = $("tip");
+  const bonus = s.keyword_weight * r.keyword;
+  t.innerHTML = `<b>${r.id}</b> ${esc(r.title)}<br>분류: ${esc(r.category)}<br>
+    의미 유사도 ${fmt(r.cosine)}${bonus ? ` + 가산 ${bonus.toFixed(2)}` : ""} = <b>${fmt(r.score)}</b>` +
+    (r.matched.length ? `<br>검색어 일치: ${esc(r.matched.join(", "))}${r.bonus_terms.length ? "" : " (여러 사례 공통어라 가산 없음)"}` : "");
+  t.style.display = "block";
+  const x = Math.min(e.clientX + 14, window.innerWidth - t.offsetWidth - 8);
+  t.style.left = x + "px"; t.style.top = (e.clientY + 14) + "px";
+}
+
+$("f").onsubmit = run;
+$("ms").oninput = () => { tune.ms = Number($("ms").value); syncSliders(); render(); };
+$("gap").oninput = () => { tune.gap = Number($("gap").value); syncSliders(); render(); };
+$("reset").onclick = () => { if (server) { tune = { ms: server.min_score, gap: server.ambiguity_gap }; syncSliders(); render(); } };
+$("toggleAll").onclick = () => { showAll = !showAll; render(); };
+$("toggleTable").onclick = () => { $("table").hidden = !$("table").hidden; $("toggleTable").textContent = $("table").hidden ? "표로 보기" : "표 닫기"; };
+renderExamples();
+fetch("/api/health").then((r) => r.json()).then((h) => {
+  $("q").placeholder = `직원이 할 법한 질문을 입력하세요 (사례 ${h.cases}건, ${h.embedding.replace("openai_compat:", "")})`;
+  variant = h.variant; renderVariants([h.variant]);
+});
+</script>
+</body>
+</html>

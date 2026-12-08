@@ -21,7 +21,8 @@ MAX_BODY = 64 * 1024
 MAX_QUESTION = 1000
 
 
-def make_handler(service: ChatService, settings: dict):
+def make_handler(service: ChatService, settings: dict, demo: dict | None = None):
+    """demo: 시연 화면을 켰을 때 검색안별 ChatService. None이면 /demo는 404."""
     admin_token = os.environ.get(settings["server"].get("admin_token_env", "KIPA_ADMIN_TOKEN"), "")
 
     class Handler(BaseHTTPRequestHandler):
@@ -54,6 +55,8 @@ def make_handler(service: ChatService, settings: dict):
             path = urlparse(self.path).path
             if path in ("/", "/index.html"):
                 self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
+            elif path == "/demo" and demo:
+                self._send(200, (STATIC / "demo.html").read_bytes(), "text/html; charset=utf-8")
             elif path == "/api/health":
                 self._json(200, {"status": "ok", "cases": len(service.cases), "variant": service.variant,
                                  "embedding": service.embedder.name, "answer_mode": service.mode,
@@ -89,6 +92,14 @@ def make_handler(service: ChatService, settings: dict):
                 if not self._is_admin():
                     resp.pop("search", None)  # 점수 등 내부 정보는 관리자에게만
                 self._json(200, resp)
+            elif path == "/api/demo" and demo:
+                question = str(body.get("question") or "").strip()
+                if not question or len(question) > MAX_QUESTION:
+                    return self._json(400, {"error": "질문을 입력하세요."})
+                svc = demo.get(str(body.get("variant") or service.variant), service)
+                resp = svc.explain(question)
+                resp["variants"] = list(demo)
+                self._json(200, resp)
             elif path == "/api/feedback":
                 try:
                     service.feedback(str(body.get("query_id") or ""), str(body.get("value") or ""),
@@ -120,6 +131,7 @@ def main() -> int:
     ap.add_argument("--config", help="설정 파일 경로(기본: config/settings.toml, 없으면 예시 파일)")
     ap.add_argument("--host")
     ap.add_argument("--port", type=int)
+    ap.add_argument("--demo", action="store_true", help="검색 과정 시연 화면(/demo)을 켠다. 점수가 보이므로 시연·관리용")
     args = ap.parse_args()
     try:
         settings = load_settings(args.config)
@@ -134,8 +146,16 @@ def main() -> int:
           f"생성 {service.default_model} / 답변 방식 {service.mode}")
     print(service.index_note)
     warm_up(service)
+    demo = None
+    if args.demo:
+        demo = {service.variant: service}
+        for v in settings["search"]["variants"]:
+            if v not in demo:
+                demo[v] = ChatService(settings, variant=v)
     print(f"http://{'localhost' if host in ('127.0.0.1', '0.0.0.0') else host}:{port} 에서 실행 중 (종료: Ctrl+C)")
-    server = ThreadingHTTPServer((host, port), make_handler(service, settings))
+    if demo:
+        print(f"시연 화면: http://{'localhost' if host in ('127.0.0.1', '0.0.0.0') else host}:{port}/demo (검색안 {', '.join(demo)})")
+    server = ThreadingHTTPServer((host, port), make_handler(service, settings, demo))
     try:
         server.serve_forever()
     except KeyboardInterrupt:

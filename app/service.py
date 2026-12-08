@@ -150,6 +150,30 @@ class ChatService:
                    "elapsed_ms": resp["elapsed_ms"], "error": resp["error"]})
         return resp
 
+    def explain(self, question: str) -> dict:
+        """시연 화면용: 모든 사례의 점수와 판정 근거를 돌려준다. 생성 모델·세션·로그를 쓰지 않는다."""
+        started = time.perf_counter()
+        results = self.searcher.search(question, limit=len(self.cases))
+        elapsed = round((time.perf_counter() - started) * 1000)
+        decision, picked = decide(results, self.s["search"])
+        for r in results:
+            c = self.by_id[r["id"]]
+            r.update(title=c["title"], category=c["category"],
+                     bonus_terms=[t for t in r["matched"] if self.searcher._distinct(t)])
+        cfg = self.s["search"]
+        return {
+            "question": question,
+            "decision": decision,
+            "picked": [p["id"] for p in picked],
+            "results": results,
+            "elapsed_ms": elapsed,
+            "variant": self.variant,
+            "fields": self.s["search"]["variants"][self.variant],
+            "embedding": self.embedder.name,
+            "settings": {k: cfg.get(k) for k in ("min_score", "ambiguity_gap", "max_candidates",
+                                                 "keyword_weight", "keyword_max_cases")},
+        }
+
     def feedback(self, query_id: str, value: str, comment: str = "") -> None:
         if value not in ("resolved", "unresolved"):
             raise ValueError("value는 resolved 또는 unresolved여야 합니다.")

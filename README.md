@@ -63,6 +63,14 @@ $env:KIPA_ADMIN_TOKEN = "원하는-값"; .venv\Scripts\python.exe -m app.server
 
 일반 직원 화면에는 모델 선택과 점수가 보이지 않는다.
 
+## 검색 과정 시연 화면
+
+대화창 없이, 질문 하나가 사례 점수 → 기준선·'비슷함' 구간 → 답변/확인 질문/근거 부족으로 나뉘는 과정을 한 화면에 보여 준다. 생성 모델과 로그는 쓰지 않는다. 기준값 슬라이더로 판정이 어떻게 바뀌는지 볼 수 있다(화면에서만, 서버 설정은 그대로). 점수가 보이므로 `--demo`를 줄 때만 켜진다.
+
+```powershell
+.venv\Scripts\python.exe -m app.server --demo     # http://127.0.0.1:8000/demo
+```
+
 ## 실제 모델 연결
 
 **임베딩 (Ollama + bge-m3, 확인됨)**: `scripts\setup.ps1`이 아래를 자동으로 한다. 직접 하려면 Ollama를 설치하고 `ollama pull bge-m3`를 한 뒤 설정을 복사한다. 인터넷이 막힌 PC는 [docs/INSTALL-internal.md](docs/INSTALL-internal.md) 부록을 본다.

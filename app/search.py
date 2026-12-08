@@ -107,7 +107,7 @@ class Searcher:
         limit = self.cfg.get("keyword_max_cases", 1)
         return self.term_counts.get(normalize(term).replace(" ", ""), 1) <= limit
 
-    def search(self, question: str, restrict: set[str] | None = None) -> list[dict]:
+    def search(self, question: str, restrict: set[str] | None = None, limit: int | None = None) -> list[dict]:
         qvec = self.embedder.embed([self.query_prefix + question])[0]
         cosine = self.index.scores(qvec)
         weight = self.cfg.get("keyword_weight", 0.2)
@@ -127,4 +127,4 @@ class Searcher:
                 "matched": matched,
             })
         results.sort(key=lambda r: r["score"], reverse=True)
-        return results[: self.cfg.get("top_k", 5)]
+        return results[: limit or self.cfg.get("top_k", 5)]
