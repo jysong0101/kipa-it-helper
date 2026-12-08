@@ -12,6 +12,7 @@ def decide(results: list[dict], cfg: dict) -> tuple[str, list[dict]]:
     """
     - 1위 점수가 min_score 미만 → no_evidence(억지로 안내하지 않음)
     - 1위와 점수 차가 ambiguity_gap 미만인 후보가 있으면 → clarify(구분 질문)
+      후보 점수가 min_score보다 낮아도 1위와 붙어 있으면 1위만으로 단정할 근거가 약하므로 함께 묻는다.
     - 그 외 → answer
     """
     min_score = cfg.get("min_score", 0.25)
@@ -20,7 +21,7 @@ def decide(results: list[dict], cfg: dict) -> tuple[str, list[dict]]:
     if not results or results[0]["score"] < min_score:
         return "no_evidence", []
     top = results[0]
-    close = [r for r in results[1:max_c] if r["score"] >= min_score and top["score"] - r["score"] < gap]
+    close = [r for r in results[1:max_c] if top["score"] - r["score"] < gap]
     if close:
         return "clarify", [top, *close]
     return "answer", [top]

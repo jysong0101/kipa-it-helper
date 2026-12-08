@@ -66,6 +66,9 @@ class SearchTest(unittest.TestCase):
         self.assertEqual(decide([{"id": "a", "score": 0.8}, {"id": "b", "score": 0.5}], cfg)[0], "answer")
         d, picked = decide([{"id": "a", "score": 0.8}, {"id": "b", "score": 0.78}], cfg)
         self.assertEqual((d, [p["id"] for p in picked]), ("clarify", ["a", "b"]))
+        # 2위가 min_score보다 낮아도 1위와 붙어 있으면 확인 질문
+        d, picked = decide([{"id": "a", "score": 0.31}, {"id": "b", "score": 0.29}], cfg)
+        self.assertEqual((d, [p["id"] for p in picked]), ("clarify", ["a", "b"]))
 
     def test_shared_keyword_gets_no_bonus(self):
         # '공통 오류'는 두 사례 모두에 있어 사례를 가르지 못한다 → 가산점 없음. 고유 코드만 가산점.
